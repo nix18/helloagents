@@ -12,6 +12,20 @@
     # Windows PowerShell
     $env:HELLOAGENTS_BRANCH="canary"; irm https://raw.githubusercontent.com/nix18/helloagents/canary/install.ps1 | iex
 
+### 从 2.3.7 迁移
+
+`2.3.7` 可能仍从原仓库 `hellowind777/helloagents` 检查更新。如果 `helloagents update canary` 在该仓库找不到分支，请沿用原安装方式，从 `nix18/helloagents` 安装后再同步各 CLI 的配置目录。
+
+    # uv tool 安装
+    uv tool install --force --from git+https://github.com/nix18/helloagents.git@canary helloagents
+    helloagents install --all
+    helloagents version
+
+    # pip 安装（使用原先安装 HelloAGENTS 的 Python）
+    python -m pip install --upgrade git+https://github.com/nix18/helloagents.git@canary
+    python -m helloagents install --all
+    python -m helloagents version
+
 <div align="center">
 
 **让 AI 不止于分析，而是持续推进到实现与验证完成。**

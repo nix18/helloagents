@@ -12,6 +12,20 @@
     # Windows PowerShell
     $env:HELLOAGENTS_BRANCH="canary"; irm https://raw.githubusercontent.com/nix18/helloagents/canary/install.ps1 | iex
 
+### Migrating from 2.3.7
+
+Version `2.3.7` can still use the original `hellowind777/helloagents` repository for updates. If `helloagents update canary` fails to find the branch there, install from `nix18/helloagents` using your original installation method, then sync your CLI configuration directories.
+
+    # uv tool
+    uv tool install --force --from git+https://github.com/nix18/helloagents.git@canary helloagents
+    helloagents install --all
+    helloagents version
+
+    # pip (use the Python interpreter that installed HelloAGENTS)
+    python -m pip install --upgrade git+https://github.com/nix18/helloagents.git@canary
+    python -m helloagents install --all
+    python -m helloagents version
+
 <div align="center">
 
 **Let AI go beyond analysis — keep pushing until implementation and verification are done.**
