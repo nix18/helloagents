@@ -16,7 +16,7 @@
 
 **Let AI go beyond analysis — keep pushing until implementation and verification are done.**
 
-[![Version](https://img.shields.io/badge/version-2.3.8-orange.svg)](./pyproject.toml)
+[![Version](https://img.shields.io/badge/version-2.3.8.1-orange.svg)](./pyproject.toml)
 [![npm](https://img.shields.io/npm/v/helloagents.svg)](https://www.npmjs.com/package/helloagents)
 [![Python](https://img.shields.io/badge/python-%3E%3D3.10-3776AB.svg)](./pyproject.toml)
 [![Commands](https://img.shields.io/badge/commands-15-6366f1.svg)](./helloagents/functions)
@@ -652,7 +652,7 @@ On the first response of each session, the system silently checks for new versio
 
 - AGENTS.md: router and workflow protocol
 - SKILL.md: skill discovery metadata for CLI targets
-- pyproject.toml: package metadata (v2.3.8)
+- pyproject.toml: package metadata (v2.3.8.1)
 - helloagents/cli.py: CLI entry point
 - helloagents/_common.py: shared constants and utilities
 - helloagents/core/: CLI management modules (install, uninstall, update, status, dispatcher, hooks settings)
@@ -802,7 +802,12 @@ A: An experimental Claude Code feature where multiple Claude Code instances coll
 
 ## Version History
 
-### v2.3.8 (current)
+### v2.3.8.1 (`canary`)
+
+- Added mandatory rules for cross-project fix releases, covering the test-environment release sequence, verification, and handoff across parallel iterations.
+- `canary` Python package revisions increment the fourth version component, for example `2.3.8.1` followed by `2.3.8.2`.
+
+### v2.3.8
 
 **Improvements:**
 - Applied anti-overengineering and anti-defensive-coding principles across global instructions, design, development, and review roles.
