@@ -138,6 +138,8 @@ class WinHelpersBakAndDeferredTest(unittest.TestCase):
 
             self.assertTrue(ok)
             self.assertEqual(Path(captured_cmd[0]), base_pythonw)
+            self.assertIn('str(pid).encode() not in (r.stdout or b"")', captured_script[0])
+            self.assertNotIn("text=True", captured_script[0])
             self.assertIn("break\n    time.sleep(1)\ntime.sleep(1)", captured_script[0])
 
 
