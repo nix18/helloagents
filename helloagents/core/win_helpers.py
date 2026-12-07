@@ -172,7 +172,7 @@ def win_finish_unlock(bak: Path | None, success: bool) -> None:
     if bak is None:
         return
 
-    exe = bak.with_suffix(".exe")
+    exe = bak.with_suffix("")
     if success:
         try:
             if bak.exists():
@@ -212,7 +212,7 @@ def _win_schedule_exe_cleanup(bak: Path | None = None) -> None:
 
     # Determine target files to clean up
     if bak is not None:
-        targets = [bak, bak.with_suffix(".exe")]
+        targets = [bak, bak.with_suffix("")]
     else:
         exe = _win_find_exe()
         if exe is None:
@@ -322,16 +322,21 @@ def _win_deferred_pip(pip_args: list[str],
     pid = os.getpid()
     python_exe = sys.executable
 
-    # Prefer pythonw.exe (GUI, no console window) over python.exe
-    # Use case-insensitive matching (Windows may have Python.EXE etc.)
-    exe_name_lower = Path(python_exe).name.lower()
-    if exe_name_lower == "python.exe":
-        pythonw_name = "pythonw.exe"
+    # Prefer base_prefix's pythonw.exe so the deferred waiter never locks files
+    # inside a uv/venv tool environment that is about to be replaced.
+    base_pythonw = Path(sys.base_prefix) / "pythonw.exe"
+    if base_pythonw.exists():
+        pythonw = base_pythonw
     else:
-        pythonw_name = exe_name_lower.replace("python", "pythonw")
-    pythonw = Path(python_exe).with_name(pythonw_name)
-    if not pythonw.exists():
-        pythonw = Path(python_exe)  # fallback to python.exe
+        # Use case-insensitive matching (Windows may have Python.EXE etc.)
+        exe_name_lower = Path(python_exe).name.lower()
+        if exe_name_lower == "python.exe":
+            pythonw_name = "pythonw.exe"
+        else:
+            pythonw_name = exe_name_lower.replace("python", "pythonw")
+        pythonw = Path(python_exe).with_name(pythonw_name)
+        if not pythonw.exists():
+            pythonw = Path(python_exe)  # fallback to python.exe
 
     # Build the deferred Python script
     no_window = "0x08000000"  # CREATE_NO_WINDOW
@@ -349,6 +354,7 @@ def _win_deferred_pip(pip_args: list[str],
         "    if str(pid) not in r.stdout:",
         "        break",
         "    time.sleep(1)",
+        "time.sleep(1)",
         "",
         "# Run pip command",
         f"subprocess.run({pip_args!r}, creationflags={no_window})",

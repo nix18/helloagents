@@ -2,7 +2,6 @@
 
 import os
 import sys
-from pathlib import Path
 from importlib.metadata import version as get_version
 
 from .._common import (
@@ -111,16 +110,26 @@ def update(switch_branch: str | None = None) -> None:
     # --- execute update ---
     branch_suffix = f"@{branch}" if branch != "main" else ""
     updated = False
+    uv_missing = False
     method = _detect_install_method()
+    uv_url = f"git+{REPO_URL}" + branch_suffix
+    pip_url = f"git+{REPO_URL}.git" + branch_suffix
     print(_msg("  正在从远程仓库下载并安装，请稍候...",
                "  Downloading and installing from remote, please wait..."))
 
     # Preemptive unlock: rename exe BEFORE pip/uv to avoid lock entirely
     bak = win_preemptive_unlock()
 
+    def _is_win_exe_lock(stderr_text: str) -> bool:
+        lower = stderr_text.lower()
+        return sys.platform == "win32" and (
+            "os error 32" in lower
+            or "winerror" in lower
+            or "helloagents.exe" in lower
+        )
+
     # Try uv first
     if method == "uv":
-        uv_url = f"git+{REPO_URL}" + branch_suffix
         uv_cmd = ["uv", "tool", "install", "--from", uv_url, "helloagents", "--force"]
         try:
             result = subprocess.run(uv_cmd, capture_output=True, text=True,
@@ -131,18 +140,35 @@ def update(switch_branch: str | None = None) -> None:
                 updated = True
             else:
                 stderr = result.stderr.strip()
+                if _is_win_exe_lock(stderr):
+                    post = [[sys.executable, "-m", "helloagents.cli",
+                             "_post_update", branch]]
+                    if _win_deferred_pip(uv_cmd, post_cmds=post):
+                        print(_msg(
+                            "  helloagents.exe 被当前进程锁定，"
+                            "更新将在退出后自动完成。",
+                            "  helloagents.exe is locked, "
+                            "update will complete after exit."))
+                        if pre_targets:
+                            print(_msg(
+                                f"  已安装的 {len(pre_targets)} 个 CLI "
+                                f"工具也将自动同步。",
+                                f"  {len(pre_targets)} installed target(s) "
+                                f"will also be synced."))
+                        win_finish_unlock(bak, False)
+                        return
                 if stderr:
                     print(f"  uv error: {stderr}")
         except FileNotFoundError:
+            uv_missing = True
             print(_msg("  警告: 未找到 uv，回退到 pip。",
                        "  Warning: uv not found, falling back to pip."))
 
-    # Fallback to pip
-    if not updated:
-        pip_url = f"git+{REPO_URL}.git" + branch_suffix
+    # Run pip for pip installs (or if uv binary was not found)
+    if not updated and (method != "uv" or uv_missing):
         pip_cmd = [sys.executable, "-m", "pip", "install", "--upgrade",
                    "--no-cache-dir", pip_url]
-        if method == "uv":
+        if uv_missing:
             print(_msg("  尝试 pip 回退...", "  Trying pip fallback..."))
         try:
             result = subprocess.run(pip_cmd, capture_output=True, text=True,
@@ -153,8 +179,7 @@ def update(switch_branch: str | None = None) -> None:
             else:
                 stderr = result.stderr.strip()
                 # Preemptive unlock failed or not Windows — last resort deferred
-                if sys.platform == "win32" and (
-                        "WinError" in stderr or "helloagents.exe" in stderr):
+                if _is_win_exe_lock(stderr):
                     # Let the new code detect targets itself via _post_update
                     post = [[sys.executable, "-m", "helloagents.cli",
                              "_post_update", branch]]
@@ -173,7 +198,7 @@ def update(switch_branch: str | None = None) -> None:
                                 f"will also be synced."))
                         win_finish_unlock(bak, False)
                         return
-                elif stderr:
+                if stderr:
                     print(f"  pip error: {stderr}")
         except FileNotFoundError:
             print(_msg("  错误: 未找到 pip。", "  Error: pip not found."))
@@ -185,9 +210,11 @@ def update(switch_branch: str | None = None) -> None:
     _cleanup_pip_remnants()
 
     if not updated:
-        pip_url = f"git+{REPO_URL}.git" + branch_suffix
         print(_msg("  ✗ 更新失败。请手动执行:", "  ✗ Update failed. Try manually:"))
-        print(f"    pip install --upgrade --no-cache-dir {pip_url}")
+        if method == "uv" and not uv_missing:
+            print(f"    uv tool install --from {uv_url} helloagents --force")
+        else:
+            print(f"    pip install --upgrade --no-cache-dir {pip_url}")
         return
 
     # Re-exec: launch a NEW process for Phase 2+3 so that the freshly

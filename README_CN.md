@@ -30,7 +30,7 @@
 
 **让 AI 不止于分析，而是持续推进到实现与验证完成。**
 
-[![Version](https://img.shields.io/badge/version-2.3.8.4-orange.svg)](./pyproject.toml)
+[![Version](https://img.shields.io/badge/version-2.3.8.5-orange.svg)](./pyproject.toml)
 [![npm](https://img.shields.io/npm/v/helloagents.svg)](https://www.npmjs.com/package/helloagents)
 [![Python](https://img.shields.io/badge/python-%3E%3D3.10-3776AB.svg)](./pyproject.toml)
 [![Commands](https://img.shields.io/badge/commands-15-6366f1.svg)](./helloagents/functions)
@@ -668,7 +668,7 @@ CHANGELOG 使用语义版本号（X.Y.Z），版本来源优先级：用户指�
 
 - AGENTS.md：路由与工作流协议
 - SKILL.md：CLI 目标的技能发现元数据
-- pyproject.toml：包元数据（v2.3.8.4）
+- pyproject.toml：包元数据（v2.3.8.5）
 - helloagents/cli.py：CLI 入口
 - helloagents/_common.py：共享常量与工具函数
 - helloagents/core/：CLI 管理模块（安装、卸载、更新、状态、调度器、钩子设置）
@@ -817,6 +817,10 @@ CHANGELOG 使用语义版本号（X.Y.Z），版本来源优先级：用户指�
 **验证：** 检查 CCswitch 配置方案目录中是否有 HelloAGENTS 残留
 
 ## 版本历史
+
+### v2.3.8.5（`canary`）
+
+- 修复 Windows 下 `uv tool` 安装执行 `helloagents update` 遇到 `helloagents.exe` 占用（`os error 32`）时未走延迟更新并误回退 `pip` 的问题；同时修复 `win_helpers.py` 中 `.exe.bak` 还原后缀拼接错误并优先使用基础环境 `pythonw.exe`。
 
 ### v2.3.8.4（`canary`）
 
