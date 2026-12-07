@@ -13,6 +13,7 @@ from .._common import (
     is_helloagents_hook as _is_helloagents_hook,
 )
 from .claude_config import _get_helloagents_permissions
+from .codex_config import _match_codex_notify
 from .win_helpers import win_safe_rmtree
 
 
@@ -106,11 +107,9 @@ def _show_codex_cli_details(cli_dir: Path) -> None:
             return
         ct_text = ct_path.read_text(encoding="utf-8")
         # --- notify check ---
-        nm_arr = re.search(r'^notify\s*=\s*\[([^\]]*)\]', ct_text, re.MULTILINE)
-        nm_str = re.search(r'^notify\s*=\s*"([^"]*)"', ct_text, re.MULTILINE)
-        notify_val = (nm_arr.group(1) if nm_arr else
-                      nm_str.group(1) if nm_str else None)
-        if notify_val and "helloagents" in notify_val:
+        nm = _match_codex_notify(ct_text)
+        notify_val = nm.group("value") if nm else None
+        if notify_val and "helloagents" in notify_val.lower():
             print("    notify: helloagents ✓")
         elif notify_val:
             print(_msg("    notify: 用户自定义（非 HelloAGENTS）",

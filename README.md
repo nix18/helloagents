@@ -30,7 +30,7 @@ Version `2.3.7` can still use the original `hellowind777/helloagents` repository
 
 **Let AI go beyond analysis — keep pushing until implementation and verification are done.**
 
-[![Version](https://img.shields.io/badge/version-2.3.8.2-orange.svg)](./pyproject.toml)
+[![Version](https://img.shields.io/badge/version-2.3.8.3-orange.svg)](./pyproject.toml)
 [![npm](https://img.shields.io/npm/v/helloagents.svg)](https://www.npmjs.com/package/helloagents)
 [![Python](https://img.shields.io/badge/python-%3E%3D3.10-3776AB.svg)](./pyproject.toml)
 [![Commands](https://img.shields.io/badge/commands-15-6366f1.svg)](./helloagents/functions)
@@ -666,7 +666,7 @@ On the first response of each session, the system silently checks for new versio
 
 - AGENTS.md: router and workflow protocol
 - SKILL.md: skill discovery metadata for CLI targets
-- pyproject.toml: package metadata (v2.3.8.2)
+- pyproject.toml: package metadata (v2.3.8.3)
 - helloagents/cli.py: CLI entry point
 - helloagents/_common.py: shared constants and utilities
 - helloagents/core/: CLI management modules (install, uninstall, update, status, dispatcher, hooks settings)
@@ -815,6 +815,10 @@ A: An experimental Claude Code feature where multiple Claude Code instances coll
 **Verification:** Check CCswitch profile directories for HelloAGENTS remnants
 
 ## Version History
+
+### v2.3.8.3 (`canary`)
+
+- Fixed Codex `config.toml` `notify` array matching when string elements contain `]` (such as Codex Desktop's `--previous-notify` wrapper), preventing leftover fragments from corrupting `config.toml` on update/install/uninstall.
 
 ### v2.3.8.2 (`canary`)
 

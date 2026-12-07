@@ -322,6 +322,22 @@ def _remove_codex_developer_instructions(dest_dir: Path) -> bool:
 # Codex notify hook
 # ---------------------------------------------------------------------------
 
+_TOML_BASIC_STR = r'"(?:\\.|[^"\\])*"'
+_TOML_LITERAL_STR = r"'[^']*'"
+_TOML_ARRAY = rf'\[(?:[^\]"\'#]|{_TOML_BASIC_STR}|{_TOML_LITERAL_STR}|#[^\n]*)*\]'
+_NOTIFY_RE = re.compile(
+    rf'^notify\s*=\s*(?P<value>{_TOML_ARRAY}|{_TOML_BASIC_STR}|{_TOML_LITERAL_STR})',
+    re.MULTILINE,
+)
+
+
+def _match_codex_notify(content: str) -> re.Match[str] | None:
+    """Match a top-level ``notify`` setting in Codex ``config.toml``."""
+    first_sec = re.search(r'^\[[\w]', content, re.MULTILINE)
+    scope = content[:first_sec.start()] if first_sec else content
+    return _NOTIFY_RE.search(scope)
+
+
 def _resolve_codex_notify_argv(dest_dir: Path) -> list[str]:
     """Resolve notify command to argv tokens for Codex CLI.
 
@@ -349,11 +365,7 @@ def _configure_codex_notify(dest_dir: Path) -> None:
     toml_elements = ", ".join(f'"{token}"' for token in argv)
     notify_line = f'notify = [{toml_elements}]'
 
-    # Check for existing notify (string or array format)
-    m_str = re.search(r'^notify\s*=\s*"([^"]*)"', content, re.MULTILINE)
-    m_arr = re.search(r'^notify\s*=\s*\[([^\]]*)\]', content, re.MULTILINE)
-
-    existing = m_str or m_arr
+    existing = _match_codex_notify(content)
     if existing:
         existing_val = existing.group(0)
         # Backup if user-defined (not HelloAGENTS)
@@ -363,8 +375,14 @@ def _configure_codex_notify(dest_dir: Path) -> None:
             print(_msg(f"  ⚠ 已备份现有 notify 到: {backup_path}",
                        f"  ⚠ Backed up existing notify to: {backup_path}"))
 
-        # Remove existing notify (match trailing newline too)
-        content = re.sub(r'^notify\s*=\s*(?:"[^"]*"|\[[^\]]*\])\s*\n?', '', content, count=1, flags=re.MULTILINE)
+        # Remove existing notify and its trailing newline
+        end = existing.end()
+        while end < len(content) and content[end] in " \t":
+            end += 1
+        if end < len(content) and content[end] == "\n":
+            end += 1
+        content = content[:existing.start()] + content[end:]
+        content = re.sub(r'\n{3,}', '\n\n', content)
 
     # Add new notify
     content = _insert_before_first_section(content, notify_line)
@@ -386,20 +404,17 @@ def _remove_codex_notify(dest_dir: Path) -> bool:
                    f"  ⚠ Cannot read {config_path}: {e}"))
         return False
 
-    # Try array format first, then old string format
-    m_arr = re.search(r'^notify\s*=\s*\[([^\]]*)\]', content, re.MULTILINE)
-    m_str = re.search(r'^notify\s*=\s*"([^"]*)"', content, re.MULTILINE)
-
-    matched = None
-    if m_arr and "helloagents" in m_arr.group(1):
-        matched = r'^notify\s*=\s*\[[^\]]*\]\n?\n?'
-    elif m_str and "helloagents" in m_str.group(1):
-        matched = r'^notify\s*=\s*"[^"]*"\n?\n?'
-
-    if not matched:
+    m = _match_codex_notify(content)
+    if not m or "helloagents" not in m.group("value").lower():
         return False
 
-    content = re.sub(matched, '', content, count=1, flags=re.MULTILINE)
+    end = m.end()
+    while end < len(content) and content[end] in " \t":
+        end += 1
+    for _ in range(2):
+        if end < len(content) and content[end] == "\n":
+            end += 1
+    content = content[:m.start()] + content[end:]
     try:
         config_path.write_text(content, encoding="utf-8")
     except PermissionError:
