@@ -323,16 +323,16 @@ def _detect_installed_targets() -> list[str]:
 
 
 def _detect_install_method() -> str:
-    """Detect whether helloagents was installed via uv or pip."""
-    import subprocess
-    try:
-        result = subprocess.run(
-            ["uv", "tool", "list"],
-            capture_output=True, text=True, encoding="utf-8",
-            errors="replace", timeout=5,
-        )
-        if result.returncode == 0 and "helloagents" in result.stdout:
-            return "uv"
-    except (FileNotFoundError, subprocess.TimeoutExpired):
-        pass
+    """Detect whether the running helloagents process was installed via uv or pip.
+
+    Inspects the active Python environment (``sys.prefix``) rather than probing
+    ``uv tool list`` globally, so dual pip + uv installations always target the
+    environment that is actually executing.
+    """
+    prefix = Path(sys.prefix)
+    if (prefix / "uv-receipt.toml").is_file():
+        return "uv"
+    parts = [part.lower() for part in prefix.parts]
+    if any(parts[i:i + 2] == ["uv", "tools"] for i in range(len(parts) - 1)):
+        return "uv"
     return "pip"
